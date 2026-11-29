@@ -327,5 +327,487 @@ for name, mask in cases:
 
 ## 11월 25일 WED
 
+### part1 개념
+#### 선형회귀 
+하나 이상의 독립 변수(X)와 종속 변수(y) 사이의 선형 관계를 직선(또는 초평면) 방정식으로 모델링해 값을 예측하고 관계를 분석하는 기법
+
+#### 독립변수
+실험이나 통계, 수학 모델에서 다른 변수에 영향을 미치거나 결과를 설명하기 위해 설정하는 원인, 입력 변수
+
+#### 경사하강법
+함수의 기울기를 계산해 그 반대 방향으로 파라미터를 조금씩 이동시키며 함숫값(손실, 비용)이 최소가 되는 지점을 찾는 최적화 알고리즘 
+
+#### 오차, 잔차
+오차(error)는 모집단 기준의 실제 값과 이론적 모형의 차이이고, 잔차(Residual)는 표본 데이터로 추정한 회귀식 예측값과 실제 관측값의 차이 
+
+#### 하이퍼 파라미터
+머신러닝이나 딥러닝 모델이 학습하기 전에 사람이 직접 설정하는 외부 구성 값. 모델의 구조와 학습 방식을 제어하며 성능과 일반화에 큰 영향을 미침 
+
+#### 에포크(epoch)
+모델이 전체 학습 데이터를 한 번 처음부터 끝까지 학습하는 횟수. 보통 한 번만으로는 학습이 부족해 여러 에포크를 반복하며 오차를 줄여 나감
+
+#### 손실곡선
+머신러닝이나 딥러닝 모델을 학습할 때 시간(반복 횟수 또는 에포크)에 따라 손실 값의 변화를 그래프로 나타낸 것 
+
+#### 스케일링
+서로 다른 단어나 범위를 가진 특성(Feature)들의 값 범위를 일정한 기준으로 맞추는 전처리 과정 
+
+#### 학습률
+머신러닝과 딥러닝 모델이 학습할 때 가중치(파라미터)를 한 번에 얼마나 크게 조정할지 정하는 하이퍼파라미터
+
+#### 모델 파라미터
+머신러닝, 딥러닝 모델이 학습 데이터를 통해 자동으로 찾아내고 저장하는 내부 숫자 값 
+
+#### 데이터 누수
+AI, 머신러닝 모델이 실제 예측 시점에는 알 수 없는 정보를 학습 과정에 미리 퐇마해 검증 성능이 실제보다 과장되는 현상. 
+
+#### 발산
+머신러닝, 딥러닝 학습 과정에서 손실(loss)이나 가중치가 수렴하지 않고 무한히 커지며 학습이 무너지는 현상 
+
+### part2 코드
+```sh
+# 선형회귀 실습
+
+import pandas as pd
+import matplotlib.pyplot as plt
+
+# 선형회귀 모델 임포트 
+from sklearn.linear_model import LinearRegression
+
+# 한글 폰트 설정
+plt.rcParams["font.family"] = "Malgun Gothic"
+
+# 데이터 (딕셔너리)
+data = {
+    "hours": [1, 2, 3, 4, 5],
+    "scores": {47, 53, 65, 73, 87]
+}
+
+# 판다스 데이터프레임으로 전환 
+df = pd.DataFrame(data)
+
+# 입력데이터와 정답데이터 분리 
+# 입력 데이터(Feature): 2차원 - 독립변수
+X = df[["hours"]] # 공부시간
+# 출력 데이터(Target): 1차원 - 정답, 종속변수
+y = df["scores"] # 시험점수
+
+# 모델 생성 및 학습
+# 선형회귀 모델 객체 생성
+model = LinearRegression()
+# 모델 학습
+model.fit(X, y)
+
+# 결과 확인
+# 다중 선형회귀의 경우 결과값이 배열로 리턴
+# 기울기는 배열 리턴
+print(f"기울기: {model.coef_[0]:.2f}") # 기울기 weight
+print(f"절편: {model.intercept_:.2f}") # 절편 Bias
+
+# 새로운 데이터로 예측하기 
+# 6시간 학습한 학생의 성적 예측
+new_data = pd.DataFrame({"hours": [6]}) # X 독립변수 1개 추가
+predicted_score = model.predict(new_data)
+print(f"6시간 학습한 학생의 예상 성적: {predicted_score[0]:.2f}점")
+
+# 학습 결과 시각화 
+# 학습 데이터에 대한 예측값
+y_pred = model.predict(X)
+print("학습 데이터에 대한 에측값:", y_pred)
+
+# figure 캔버스 생성, 사이즈 정하기
+plt.Figure(figsize=(6, 3))
+# 실제 생성 (산점도)
+plt.scatter(X["hours"], y, color="blue", label="실제 성적")
+# 예측한 성적 (회귀직선)
+plt.plot(X["hours"], y_pred, color="red", label="예측 성적")
+# 6시간 학습한 학생의 예측 성적
+plt.scatter(6, predicted_score[0], color="green", label="6시간 예측 성적")
+plt.title("공부시간 대비 성적 에측")
+plt.xlabel("공부 시간")
+plt.ylabel("성적")
+plt.legend()
+plt.show()
+
+# 모델 평가 
+from sklearn.metrics import mean_absolute_error
+from sklearn.metrics import mean_squared_error
+from sklearn.metrics import r2_score
+
+# MAE: 오차 절대 평균
+# 오차의 크기를 직관적으로 이해 
+mae = mean_absolute_error(y, y_pred)
+print(f"학습데이터에 대한 평균 절대 오차(MAE): {mae:.2f}")
+# MSE: 오차 제곱 평균
+# 제곱하는 이유는 큰 오차에 대해서 민감하게 반응 
+mse = mean_squared_error(y, y_pred)
+print(f"학습데이터에 대한 평균 제곱 오차(MSE): {mse:.2f}")
+# R2: 결정계수
+# 모델이 실제 데이터를 얼마만큼 정확한지를 나타내는 지표 
+# 0<==>1
+# 음수일경우 학습 실패 
+r2 = r2_score(y, y_pred)
+print(f"학습데이터에 대한 결정 계수(R^2): {r2:.2f}")
+```
+<br>
+
+```sh
+# 경사하강법(Gradient Descent) 실습
+
+import pandas as pd 
+import matplotlib.pyplot as plt
+
+from sklearn.linear_model import LinearRegression
+# 배치 경사하강법(BGD): 전체 데이터를 사용, 시간, 리소스 많이 사용  
+# 확률적 경사하강법(SGD): 확률적으로 1개의 데이터를 추출해서 하강하는 방법 
+from sklearn.linear_model import SGDRegressor
+from sklearn.metrics import mean_squared_error
+
+# 학습 데이터 생성
+df = pd.DataFrame({
+    "hours": [1, 2, 3, 4, 5],
+    "scores"': [47, 53, 65, 73, 87]
+})
+
+# 독립변수 (입력변수: feature)
+X = df[["hours"]]
+# 종속변수 (정답: target)
+y = df["scores"]
+
+# 선형회귀 
+model = LinearRegression()
+# 모델학습
+model.fit(X, y)
+# 예측값
+y_pred = model.predict(X)
+# 결과값: 경사하강법으로 도달하려는 목표
+print(f"weight: {model.coef_[0]:.2f}")
+print(f"Bias: {model.intercept_:.2f}")
+print(f"MSE: {mean_squared_error(y, y_pred):.4f}")
+
+# 확률적 경사하강법 모델 생성
+# SGDRegressor 모델 생성
+sgd = SGDRegressor(
+    loss="squared_error",       # 제곱 오차 기반 손실함수
+    learning_rate="constant",   # 학습률을 일정하게 유지
+    eta0=0.01,                  # 초기 학습률
+    max_iter=1000,              # 학습횟수 fit() 반복 횟수
+    shuffle=False,              # 학습 데이터 섞지 않음
+    random_state=42             # 난수 시드 설정 
+)
+
+# 전체 데이터를 기준으로 총 몇회 반복
+epochs = 1000
+# 학습과정 저장 리스트
+history = []
+
+for epoch in range(epochs):
+    # 전체 데이터 1회 학습 (1 epoch)
+    sgd.partial_fit(X, y)
+    # 1회 학습 후 에측
+    y_pred = sgd.predict(X)
+    # 현재 모델의 MSE 계산
+    mse = mean_squared_error(y, y_pred)
+    # 현재 학습 결과 저장(누적)
+    history.append({
+        "epoch": epoch + 1,
+        "weight": sgd.coef_[0],
+        "bias": sgd.intercept_[0],
+        "mse": mse
+    })
+
+# 학습 기록 => DataFrame으로 변환 
+history_df = pd.DataFrame(history)
+
+history_df[ history_df["epoch"].isin([1,5,10,50,100,300,500,1000])]
+```
+
 ## 11월 26일 THU
+
+### part1 개념
+#### 다중선형회귀
+두 개 이상의 독립 변수(설명 변수, X1, X2,...)로 하나의 연속형 종속 변수(반응 변수, Y)를 설명하거나 예측하는 통계, 머신러닝 모델 
+#### KNN
+### part2 코드
+```sh
+# 다중 선형회귀(Multiple Linear Regression)
+# 라이브러리 임포트 및 데이터 준비 
+import pandas as pd
+import matplotlib.pyplot as plt
+import seaborn as sns
+
+from sklearn.linear_model import LinearRegression
+from sklearn.metrics import mean_absolute_error
+from sklearn.metrics import mean_squared_error
+from sklearn.metrics import r2_score
+
+# 데이터 생성
+df = pd.DataFrame({
+    "study_hours":      [1, 2, 3, 4, 5, 2, 3, 5, 4, 1],
+    "sleep_hours":      [6, 8, 5, 7, 8, 5, 8, 6, 6, 8],
+    "practice_count":   [10, 15, 20, 25, 30, 12, 28, 22, 32, 8]
+    "score":            [47, 58, 60, 76, 87, 49, 73, 77, 79, 52]
+})
+
+# 상관관계 확인(차트)
+# 1행 3열의 그래프 영역 설정 생성
+fig, axes = plt.subplots(1, 3, figsize=(16, 5))
+# 공부시간 + 성적
+sns.scatterplot(
+    data=df,
+    x="study_hours",
+    y="score",
+    ax=axes[0]
+)
+# 수면시간 + 성적 
+sns.scatterplot(
+    data=df,
+    x="sleep_hours",
+    y="score",
+    ax=axes[1]
+)
+# 문제풀이 개수 + 성적
+sns.scatterplot(
+    data=df,
+    x="practice_count",
+    y="score",
+    ax=axes[2]
+)
+
+# 상관 계수 확인
+# 모든 컬럼 사이의 상관계수 확인
+corr = df.corr()
+plt.figure(figsize=(7,5))
+sns.heatmap(
+    corr,
+    annot=True, # 상관계수 표시
+    vmin=-1,    # 최소값
+    vmax=1,     # 최대값
+    fmt=".2f"   # 소숫점 두자리
+)
+
+# 입력 데이터(X)와 정답 데이터
+# 복수개의 입력 데이터 
+features = [
+    "study_hours",
+    "sleep_hours",
+    "practice_count"
+]
+
+# 입력 데이터 (2차원)
+X = df[features]
+# 정답 데이터 (1차원)
+y = df["score"]
+# 데이터 차원 확인
+print(X.shape)
+print(y.shape)
+
+# 다중 선형회귀 모델 생성, 학습
+model = LinearRegression()
+# 입력 데이터 3, 출력 데이터 1 사용해서 학습
+model.fit(X, y)
+
+# 학습된 가중치와 절편 확인
+print("가중치", model.coef_)
+print("절편", model.intercept_)
+
+# 가중치 시각화 
+# 입력변수(독립변수, feature)와 가중치(기울기: weight)
+coef_df = pd.DataFrame({
+    "feature": features,
+    "weight": model.coef_
+})
+
+plt.figure(figsize=(6, 2))
+
+# 가로바 막대 그래프 
+plt.barh(
+    coef_df["feature"], # 세로축에 표시
+    coef_df["weight"],
+    color="blue"
+)
+```
+<br>
+
+```sh
+# KNN
+# 데이터 불러오기 
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.datasets import fetch_olivetti_faces
+
+# 얼굴 데이터 다운로드
+faces = fetch_olivetti_faces(data_home="./datasets")
+
+# 데이터 shape 조회 
+print("사진 묶음 크기:", faces.images.shape)
+print("정답 묶음 크기;", faces.target.shape)
+print("64x64=4096:", faces.data.shape)
+
+print("사람 종류:", np.unique(faces.target))
+
+plt.figure(figsize=(3,3))
+# 0번째 사진 출력
+plt.imshow(faces.images[0], cmap="grey", vmin=0, vmax=1)
+plt.title(f"Person {faces.target[0]}")
+plt.axis("off")
+
+corner = faces.images[0][20:28, 20:28]
+print("가장 어두운 값:", corner.min())
+print("가장 밝은 값:", corner.max())
+
+fig, ax = plt.subplots(figsize=(5,5))
+ax.imshow(corner, cmap="grey", vmin=0, vmax=1)
+for r in range(8):
+    for c in range(8):
+        # r번째 행, c번째 열
+        v = corner[r, c]
+        ax.text(c, r, f"{v:.1f}")
+    
+def show_persion(person):
+    pics = faces.images[faces.target == person]
+    fig, axes = plt.subplots(1, 10, figsize=(15, 2))
+    for ax, img in zip(axes, pics):
+        ax.imshow(img, cmap="grey", vmin=0, vmax=1)
+        ax.axis("off")
+    
+show_persion(0)
+```
+
+
 ## 11월 27일 FRI
+### part1 개념
+#### 로지스틱 회귀
+독립 변수와 선형 결합을 바탕으로 사건 발생 확률(0~1 사이 값)을 예측하고 범주형 결과를 분류하는 통계, 머신러닝 모델. <br>
+이름이 '회귀'이지만 연속형 숫자가 아닌 분류 문제에 주로 쓰임<br>
+
+- 시그모이드(로지스틱) 함수: 선형 조합 $z = w^T x + b$ 를 $\sigma(z) = \frac{1}{1 + e^{-z}}$에 넣어 0과 1 사이의 확률로 변환
+- 임계값 분류: 보통 0.5를 기준으로 높으면 1(양성), 낮으면 0(음성)으로 분류
+
+### part2 코드
+```sh
+# 40명 사진 출력
+# 4 x 10 칸 배치
+fig, axes = plt.subplots(4, 10, figsize=(15,8))
+for person, ax in enumerate(axes.flat):
+    first = faces.images[faces.target == person][0]
+    ax.imshow(first, cmap="gray", vmin=0, vmax=1)
+    ax.set_title(person, fontsize=10)
+    ax.axis("off")
+
+# KNN학습 및 예측
+import numpy as np
+from sklearn.datasets import fetch_olivetti_faces
+from sklearn.neighbors import KNeighborsClassifier
+
+# 섞이지 않은 원본(0번 10장, ..., 39번 10장)
+faces = fetch_olivetti_faces(data_home="./datasets")
+
+X = faces.data # (400,4096) 한장의 사진(64x64)을 펼친 데이터
+y = faces.target # (400,) 정답: 몇번쨰 사람인가? index
+
+print("X:", X.shape)
+print("y:", y.shape)
+
+# 검증용(테스트용) 사진 선택 
+new_index = 229
+new_photo = X[new_index]
+
+known = np.arange(400) != new_index
+
+# X[Known] 이 True인 339장 사진, 정답
+X_known, y_known = X[known], y[known] 
+
+# 인접한 이웃수 
+K = 5
+
+# KNN 객체 생성 및 학습
+model = KNeighborsClassifier(n_neighbors=K)
+model.fit(X_known, y_known)
+
+# 가장 가까운 이웃 K개 찾기 
+dist, idx = model.kneighbors([new_photo], n_neighbors=K)
+
+# 가장 가까운 인물
+# [10, 20, 31, 9, 11]
+print("가장 가까운 이웃:", y_known[idx[0]])
+
+# 이웃과의 거리 
+print("이웃과의 거리:", dist[0].round(2))
+
+# 예측한 사람
+pred = model.predict([new_photo])
+print("예측한 사람:", pred[0])
+
+# 실제 정답
+print("실제 정답:", y[new_index])
+
+# 모델 평가
+from sklearn.model_selection import train_test_split
+from sklearn.neighbors import KNeighborsClassifier
+
+# 전체 사진을 학습용과 테스트용으로 분리 
+X_train, X_test, y_train, y_test = train_test_split(
+    faces.data, # 사진데이터: 각 사진을 한 줄로 펼친 값(400, 4096)
+    faces.target, # 정답데이터: 각 사람의 사람 번호(0..39)
+    test_size=0.25, # 전체 사진 중 25%를 테스트용으로 분리 
+    random_state=42,
+    stratify=faces.target # 각 사람의 사진 비율을 비슷하게 유지
+)
+K = 5
+model = KNeighborsClassifier (n_neighbors=K)
+model.fit(X_train, y_train)
+# 모델이 처음보는 테스트 사진으로 정확도 평가
+accuracy = model.score(X_test, y_test)
+print(f"예측 정확도: {accuracy:.2%}")
+```
+
+<br>
+
+```sh
+# 로지스틱 회귀 
+# 데이터 생성
+import pandas as pd
+
+df = pd.DataFrame({
+    "study_hours": [1, 2, 3, 4, 5, 2, 3, 5, 4, 1],
+    "sleep_hours": [6, 8, 5, 7, 8, 5, 8, 6, 6, 8],
+    "practice_count": [10, 15, 20, 25, 30, 12, 28, 22, 32, 8],
+    "score":        [47, 58, 60, 76, 87, 49, 73, 77, 79, 52],
+})
+
+X = df[["study_hours", "sleep_hours", "practice_count"]]
+y = df["score"] >= 60
+
+print(f"학생 {len(X)} 명, X : {X.shape[1]}개")
+print(df[["score"]].assign(passed=y).head())
+
+# 데이터 분리 및 표준화 
+from sklearn.model_selection import train_test_split
+from sklearn.perprocessing import StandardScaler
+
+# 학습용 vs 테스트용 데이터 분할 
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.3, random_state=42, stratify=y
+)
+
+# 표준화 
+scaler = StandardScaler()
+X_train_scaled = scaler.fit_transform(X_train)
+X_test_scaled = Scaler.transform(X_test)
+
+print(f"학습 {len(X_train)}명, 테스트 {len(X_test)}명")
+print(f"첫 학습 학생의 공부시간: {X_train.iloc[0,0]} 시간")
+print(f"표준화 값 {X_train_scaled[0,0]:.2f}")
+
+# 모델 학습 
+from sklearn.linear_model import LogisticRegression
+
+# 표준화된 학습데이터 + 정답 
+model = LogisticRegression(max_iter=1000)
+model.fit(X_train_scaled, y_train)
+
+print("클래스 :", model.classes_.tolist())
+print("가중치 :", model.coef_[0].round(3))
+
+```
